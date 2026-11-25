@@ -1,58 +1,53 @@
 local lib = require("phdah.plugins.lib")
 
--- blink-cmp-git's "Git" source, used for octo/commit message completion.
--- Kept local to this file since it's purely config glue for blink, not an
--- independent plugin concern.
-local function git_source()
-    local github_default = require("blink-cmp-git.default.github")
-    local commit_default = require("blink-cmp-git.default.commit")
+-- Patches blink-cmp-git (the "Git" source, used for octo/commit message
+-- completion) so it understands octo buffers opened by URL. Kept local to this
+-- file since it's purely config glue for blink, not an independent plugin
+-- concern.
+local function patch_git_utils()
+    local utils = require("blink-cmp-git.utils")
 
-    local function make_get_command_args(default_fn)
-        return function(command, token)
-            local args = default_fn(command, token)
-            vim.list_extend(args, { "--hostname", require("octo.utils").get_remote_host() })
-            return args
+    -- octo names buffers opened by URL octo://<host>/<owner>/<repo>/..., others
+    -- octo://<owner>/<repo>/...; owners can't contain dots, so a dotted first
+    -- segment is a host (same rule as octo's commands.lua).
+    local function octo_host_and_repo()
+        if vim.bo.filetype ~= "octo" then
+            return nil, nil
         end
+        local path = vim.fn.expand("%:p:h"):match("^octo://(.*)") or ""
+        local host, owner, repo = path:match("^([^/]*%.[^/]*)/([^/]+)/([^/]+)")
+        if not host then
+            owner, repo = path:match("^([^/]+)/([^/]+)")
+        end
+        if not (owner and repo) then
+            return nil, nil
+        end
+        return host or require("octo.utils").get_remote_host(), owner .. "/" .. repo
     end
 
-    return {
-        module = "blink-cmp-git",
-        name = "Git",
-        opts = {
-            commit = {
-                get_command_args = make_get_command_args(commit_default.get_command_args),
-            },
-            git_centers = {
-                github = {
-                    issue = {
-                        get_command_args = make_get_command_args(
-                            github_default.issue.get_command_args
-                        ),
-                    },
-                    pull_request = {
-                        get_command_args = make_get_command_args(
-                            github_default.pull_request.get_command_args
-                        ),
-                    },
-                    mention = {
-                        get_command_args = make_get_command_args(
-                            github_default.mention.get_command_args
-                        ),
-                        get_documentation = function(item)
-                            local doc = github_default.mention.get_documentation(item)
-                            doc.get_command_args = make_get_command_args(doc.get_command_args)
-                            return doc
-                        end,
-                    },
-                },
-            },
-        },
-    }
+    -- The plugin parses the octo buffer name itself and mistakes the host for
+    -- the owner. Patch its utils, which every Git source request goes through.
+    utils.get_repo_owner_and_repo_from_octo = function()
+        local _, repo = octo_host_and_repo()
+        return repo or ""
+    end
+
+    local plugin_get_repo_host = utils.get_repo_host
+    utils.get_repo_host = function()
+        return octo_host_and_repo() or plugin_get_repo_host()
+    end
+
+    local plugin_get_repo_path = utils.get_git_repo_absolute_path
+    utils.get_git_repo_absolute_path = function()
+        local _, repo = octo_host_and_repo()
+        return repo and ("octo://" .. repo) or plugin_get_repo_path()
+    end
 end
 
 local load = lib.once(function()
     lib.load({ "LuaSnip", "blink.compat", "blink-emoji.nvim", "blink-cmp-git", "blink.cmp" })
     require("blink.compat").setup({ impersonate_nvim_cmp = false, debug = false })
+    patch_git_utils()
 
     require("blink-cmp").setup({
         enabled = function()
@@ -106,7 +101,7 @@ local load = lib.once(function()
                     score_offset = -3,
                     min_keyword_length = 1,
                 },
-                git = git_source(),
+                git = { module = "blink-cmp-git", name = "Git" },
             },
         },
         cmdline = {
