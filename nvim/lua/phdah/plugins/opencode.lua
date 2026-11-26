@@ -6,6 +6,7 @@ local load = lib.once(function()
     require("opencode").setup({
         default_mode = "orchestrator",
         keymap_prefix = "<leader>a",
+        quick_chat = { default_agent = "build" },
         keymap = {
             input_window = {
                 ["<S-cr>"] = false,
@@ -30,6 +31,6 @@ vim.keymap.set("v", "<leader>aD", function()
     lib.exit_visual()
     load()
     vim.cmd(
-        [['<,'>Opencode quick_chat "Add docstring(s) to the following code, use numpy style if python and possible, otherwise google style." agent=build context.selection.enabled=true]]
+        [['<,'>Opencode quick_chat "Add docstring(s) to the following code, use numpy style if python and possible, otherwise google style."]]
     )
 end, { desc = "Opencode (a) (d)ocstring", silent = true })
