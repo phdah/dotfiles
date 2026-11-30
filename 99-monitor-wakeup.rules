@@ -1,0 +1,8 @@
+# Let USB input devices on the Dell U3425WE (Thunderbolt 4, Intel Goshen Ridge)
+# wake the laptop from s2idle. Wakeup is enabled on the Goshen Ridge PCI bridges
+# and on every USB2 hub behind the monitor xHCI (including its root hub).
+# Side effect: USB2 hubs wake on any port change, so plugging or unplugging
+# devices on the monitor while suspended also wakes the laptop.
+# The USB3 bus is left alone because of the wake-enabled LAN adapter on it.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x0b26", ATTR{power/wakeup}="enabled"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTRS{vendor}=="0x8086", ATTRS{device}=="0x0b27", ATTR{power/wakeup}="enabled"

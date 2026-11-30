@@ -174,6 +174,13 @@ display-i3:
 	@sudo udevadm control --reload-rules
 	@sudo udevadm trigger -c change -s drm
 
+monitor-wakeup: ## Let USB keyboards behind the Thunderbolt monitor wake from suspend
+	@printf 'Installing monitor USB wakeup rule\n'
+	@sudo install -m 644 "$(BUILD_DIR)/99-monitor-wakeup.rules" "/etc/udev/rules.d/99-monitor-wakeup.rules"
+	@sudo udevadm control --reload-rules
+	@sudo udevadm trigger -c add -s pci --attr-match=vendor=0x8086 --attr-match=device=0x0b26
+	@sudo udevadm trigger -c add -s usb --attr-match=bDeviceClass=09
+
 base-symlink: ## Symlink dotfiles to repo
 	printf 'BUILD_DIR: $(BUILD_DIR)\n'
 	@printf 'Setting up symlinks\n'
@@ -241,7 +248,7 @@ wsl-install: args os-check base-dir base-apt-pkr zsh-shell nvim-install zshhl-in
 arch-install: args i3-args os-check base-dir arch-pkr zsh-shell nvim-install display-i3 base-symlink arch-symlink copy-dirs finish
 	@echo "Arch install done"
 
-ubuntu-install: args i3-args os-check base-dir base-apt-pkr ubuntu-pkr zsh-shell zshhl-install gnome-nord display-i3 base-symlink ubuntu-symlink copy-dirs finish
+ubuntu-install: args i3-args os-check base-dir base-apt-pkr ubuntu-pkr zsh-shell zshhl-install gnome-nord display-i3 monitor-wakeup base-symlink ubuntu-symlink copy-dirs finish
 	@echo "Ubuntu install done"
 
 mac-install: args base-dir mac-pkr nvim-install base-symlink mac-symlink copy-dirs finish
