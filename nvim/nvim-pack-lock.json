@@ -6,11 +6,11 @@
       "version": "2.0.0 - 3.0.0"
     },
     "blink-cmp-git": {
-      "rev": "52fae6028287b5c2663f26e60a9db00ff647c4d3",
+      "rev": "4f1f129262d6e54f1ededce056b59b54c096f81c",
       "src": "https://github.com/Kaiser-Yang/blink-cmp-git"
     },
     "blink-emoji.nvim": {
-      "rev": "dff709139ad5389fb55ebab026e75278a12b325a",
+      "rev": "1ea4ef2e4699ef1a517a56a4e05ceba68c31be68",
       "src": "https://github.com/moyiz/blink-emoji.nvim"
     },
     "blink.cmp": {
@@ -52,7 +52,7 @@
       "src": "https://github.com/David-Kunz/gen.nvim"
     },
     "gitsigns.nvim": {
-      "rev": "d4854fa9a94b5c8b37dd209fb4a19e98e764186f",
+      "rev": "8ea60d7e3a4379bc1700231d4e5c8869175a6967",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
     "golf": {
@@ -93,7 +93,7 @@
       "version": ">=0.0.0"
     },
     "mini.surround": {
-      "rev": "59ce0acf79e1d930756ef3a7cb4c2369560cf548",
+      "rev": "77f376bdebb3440ad13bc40b48062b29bccb7577",
       "src": "https://github.com/echasnovski/mini.surround"
     },
     "neogen": {
@@ -153,20 +153,20 @@
       "src": "https://github.com/phdah/nvim-statusline"
     },
     "nvim-treesitter": {
-      "rev": "a2f694478be07f89c2d03cc17858a8745a400c4b",
+      "rev": "d3b72927d068ca6d30a7e2abf2eea660a14414a9",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter"
     },
     "nvim-web-devicons": {
-      "rev": "ec309a0eaff6ea967e58c275996155ab5c16938d",
+      "rev": "0dc0cfb0c6858041174a53c7aa4adaf65e994b3c",
       "src": "https://github.com/nvim-tree/nvim-web-devicons"
     },
     "obsidian.nvim": {
-      "rev": "a562bedd7b418a289b005cb4c62b1fe79066253b",
+      "rev": "15af492b64f4677959fe95008f1d5b782fe1f86a",
       "src": "https://github.com/obsidian-nvim/obsidian.nvim",
       "version": ">=0.0.0"
     },
     "octo.nvim": {
-      "rev": "8461d99d13cca243f89848bf4d9fadee096f0a48",
+      "rev": "4b229445735c394ad9659ab28dc9285a26782356",
       "src": "https://github.com/pwntester/octo.nvim"
     },
     "oil.nvim": {
@@ -178,7 +178,7 @@
       "src": "https://github.com/jbyuki/one-small-step-for-vimkind"
     },
     "opencode.nvim": {
-      "rev": "1be34bdd98a9026a232bd6bc22921e44d6bc3e05",
+      "rev": "b1825f67894184fcca46c1da1bbe85c3da17571c",
       "src": "https://github.com/sudo-tee/opencode.nvim"
     },
     "plenary.nvim": {
@@ -194,7 +194,7 @@
       "src": "https://github.com/stevearc/quicker.nvim"
     },
     "render-markdown.nvim": {
-      "rev": "8e8795368391036643b622875a6da6a51bcd33f4",
+      "rev": "54380ca2a56c2b4d87e6225bcbd4acc9e2411392",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "snacks.nvim": {
@@ -214,7 +214,7 @@
       "src": "https://github.com/leath-dub/snipe.nvim"
     },
     "telescope.nvim": {
-      "rev": "40aedd8a68c78a656a10a8d62d80c54af59420fb",
+      "rev": "1e1bab730218eaf97fce743be3f56e51075928ac",
       "src": "https://github.com/nvim-telescope/telescope.nvim"
     },
     "venn.nvim": {
@@ -222,7 +222,7 @@
       "src": "https://github.com/jbyuki/venn.nvim"
     },
     "vimtex": {
-      "rev": "02eee260766d031185449c9600f03b933fa0357c",
+      "rev": "8787e6d030e9aee63dbe8b445862358a93b421bb",
       "src": "https://github.com/lervag/vimtex"
     },
     "yank-path.nvim": {
