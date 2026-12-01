@@ -70,7 +70,9 @@ base-apt-pkr: ## Install packages for base Ubuntu, e.g., WSL
 			snap \
 			ninja-build gettext libtool libtool-bin autoconf automake cmake g++ pkg-config unzip \
 			playerctl \
+			npm \
 			; \
+		sudo npm install --global backlog.md; \
 		sudo apt update --yes; \
 		printf 'Packages not updated\n'; \
 		sudo apt list --upgradable; \
@@ -138,6 +140,7 @@ arch-pkr: ## Install packges for arch
 			ttf-jetbrains-mono-nerd \
 			git-delta \
 			keychain \
+			backlog.md
 		@paru
 
 mac-pkr: ## Install Mac packages using Homebrew

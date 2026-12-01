@@ -23,6 +23,8 @@ brew "argo"
 brew "automake"
 # Microsoft Azure CLI 2.0
 brew "azure-cli"
+# Markdown-native Task Manager & Kanban visualizer for any Git repository
+brew "backlog-md"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
