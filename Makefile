@@ -149,9 +149,9 @@ zsh-shell: ## Set zsh as the shell
 		chsh -s $$(which zsh); \
 	fi
 
-nvim-install: ## Install neovim from source, unless CI mode, since it's like 10m install
+nvim-install: ## Install the latest stable Neovim (AppImage on Linux, tarball on macOS), skipped in CI
 	@if [ "$(USR)" != "CI" ]; then \
-		echo "install using curl on the app image: https://github.com/neovim/neovim/releases/latest"
+		NVIM_INSTALL_DIR=$(HOME)/.local/bin "$(BUILD_DIR)/install_neovim.sh"; \
 	fi
 
 zshhl-install: ## Set zsh syntax highlighting
