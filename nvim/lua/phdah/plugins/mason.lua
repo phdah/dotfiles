@@ -26,7 +26,7 @@ local load = lib.once(function()
             "tree-sitter-cli",
             "gopls",
             "lua-language-server",
-            "pyright",
+            "ty",
             "terraform-ls",
             "texlab",
             "tex-fmt",

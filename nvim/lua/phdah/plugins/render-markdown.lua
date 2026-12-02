@@ -7,6 +7,7 @@ lib.on_event("FileType", function()
         file_types = file_types,
         render_modes = true, -- render in all modes, incl. insert
         sign = { enabled = false },
+        code = { language = false }, -- hide the language heading above code blocks
         overrides = {
             filetype = {
                 -- Keep the read-only opencode output fully rendered

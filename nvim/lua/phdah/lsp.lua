@@ -11,7 +11,6 @@ vim.diagnostic.config({
     signs = false,
 })
 
--- TODO: Figure out how to use ruff as the LSP instead
 vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup(
         "lsp_attach_disable_ruff_hover",
@@ -23,7 +22,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
             return
         end
         if client.name == "ruff" then
-            -- Disable hover in favor of Pyright
+            -- Disable hover in favor of ty
             client.server_capabilities.hoverProvider = false
         end
     end,
@@ -62,7 +61,6 @@ vim.lsp.config.ruff = {
         "setup.py",
         "setup.cfg",
         "pyproject.toml",
-        "pyrightconfig.json",
         ".git",
     },
 }
@@ -76,7 +74,6 @@ vim.lsp.config.pyrefly = {
         "setup.py",
         "setup.cfg",
         "pyproject.toml",
-        "pyrightconfig.json",
         ".git",
     },
 }
@@ -85,69 +82,43 @@ vim.lsp.config.ty = {
     cmd = { masonBinPath .. "ty", "server" },
     filetypes = { "python" },
     root_markers = {
+        "ty.toml",
         "requirements.txt",
         "Pipfile",
         "setup.py",
         "setup.cfg",
         "pyproject.toml",
-        "pyrightconfig.json",
         ".git",
     },
-    settings = {
-        ty = {
-            -- autoSearchPaths = true,
-            diagnosticMode = "workspace",
-            -- useLibraryCodeForTypes = true,
-        },
-    },
-}
-
-local notifyNoInfo = function()
-    require("snacks").notify.info("No information available")
-end
-vim.lsp.config.pyright = {
-    -- Specific handler to remove the `&nbsp;`. Not sure how to resolve it
-    -- otherwise...
     handlers = {
-        ["textDocument/hover"] = function(_, result, _, config)
-            if not (result and result.contents) then
-                notifyNoInfo()
-                return
+        -- ty registers its diagnostic capability dynamically, after LspAttach, and
+        -- Neovim only pulls diagnostics for open buffers. Once the registration
+        -- arrives, ask ty for the whole workspace (diagnosticMode = "workspace").
+        ["client/registerCapability"] = function(err, params, ctx, config)
+            local result =
+                vim.lsp.handlers["client/registerCapability"](err, params, ctx, config)
+            for _, reg in ipairs(params.registrations) do
+                if reg.method == "textDocument/diagnostic" then
+                    vim.lsp.buf.workspace_diagnostics({ client_id = ctx.client_id })
+                    break
+                end
             end
-            local contents = vim.lsp.util.convert_input_to_markdown_lines(result.contents)
-            contents = vim.split(table.concat(contents, "\n"), "\n", { trimempty = true })
-            if vim.tbl_isempty(contents) then
-                notifyNoInfo()
-                return
-            end
-            for i, line in ipairs(contents) do
-                contents[i] = line:gsub("&nbsp;", " ")
-            end
-            vim.lsp.util.open_floating_preview(contents, "markdown", config)
+            return result
         end,
     },
-    cmd = { masonBinPath .. "pyright-langserver", "--stdio" },
-    filetypes = { "python" },
-    root_markers = {
-        "requirements.txt",
-        "Pipfile",
-        "setup.py",
-        "setup.cfg",
-        "pyproject.toml",
-        "pyrightconfig.json",
-        ".git",
-    },
+    -- Airflow: add <root>/plugins to the search path when it exists. ty resolves
+    -- relative extra-paths against the cwd and fails if a path is missing.
+    before_init = function(_, config)
+        local plugins = config.root_dir and config.root_dir .. "/plugins"
+        if plugins and vim.fn.isdirectory(plugins) == 1 then
+            config.settings.ty.configuration = {
+                environment = { ["extra-paths"] = { plugins } },
+            }
+        end
+    end,
     settings = {
-        python = {
-            analysis = {
-                autoSearchPaths = true,
-                diagnosticMode = "workspace",
-                useLibraryCodeForTypes = true,
-                extraPaths = {
-                    "plugins", -- Airflow
-                },
-            },
-            pythonPath = "python3",
+        ty = {
+            diagnosticMode = "workspace",
         },
     },
 }
@@ -284,9 +255,8 @@ vim.lsp.config.sqruff = {
 -- All lsp config's are taken from: https://github.com/neovim/nvim-lspconfig/tree/master/lua/lspconfig/configs
 local servers = {
     "luals",
-    "pyright",
+    "ty",
     -- "pyrefly",
-    -- "ty",
     "gopls",
     "clangd",
     "rust_analyzer",

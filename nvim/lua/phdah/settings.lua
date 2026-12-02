@@ -264,20 +264,29 @@ local function setPythonPathToRoot()
     local PYTHONPATH = nil
 
     if filetype == "python" then
-        local client = vim.lsp.get_clients({ bufnr = 0, name = "pyright" })[1]
+        local client = vim.lsp.get_clients({ bufnr = 0, name = "ty" })[1]
+        if client == nil then
+            return PYTHONPATH
+        end
         local cfg = client.config
         local root = cfg.root_dir
         if root == nil then
             return PYTHONPATH
         end
-        local extra = cfg.settings.python.analysis.extraPaths or {}
+        local extra = vim.tbl_get(
+            cfg.settings,
+            "ty",
+            "configuration",
+            "environment",
+            "extra-paths"
+        ) or {}
 
         local paths = {}
         table.insert(paths, root)
         for _, p in ipairs(extra) do
-            table.insert(paths, root .. "/" .. p)
+            table.insert(paths, p)
         end
-        local PYTHONPATH = table.concat(paths, ":")
+        PYTHONPATH = table.concat(paths, ":")
         vim.fn.setenv("PYTHONPATH", PYTHONPATH)
     end
     return PYTHONPATH
@@ -290,12 +299,13 @@ vim.api.nvim_create_user_command("PythonPath", function(opts)
     end
 end, { nargs = "*" })
 
-local filetypeAC = vim.api.nvim_create_augroup("pyright-autocommands", { clear = true })
+local filetypeAC =
+    vim.api.nvim_create_augroup("python-path-autocommands", { clear = true })
 vim.api.nvim_create_autocmd("LspAttach", {
     group = filetypeAC,
     callback = function(args)
         local client = vim.lsp.get_client_by_id(args.data.client_id)
-        if client.name == "pyright" then
+        if client.name == "ty" then
             setPythonPathToRoot()
         end
     end,
