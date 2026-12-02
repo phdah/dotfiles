@@ -1,8 +1,10 @@
-# Let USB input devices on the Dell U3425WE (Thunderbolt 4, Intel Goshen Ridge)
-# wake the laptop from s2idle. Wakeup is enabled on the Goshen Ridge PCI bridges
-# and on every USB2 hub behind the monitor xHCI (including its root hub).
-# Side effect: USB2 hubs wake on any port change, so plugging or unplugging
-# devices on the monitor while suspended also wakes the laptop.
-# The USB3 bus is left alone because of the wake-enabled LAN adapter on it.
+# Let USB input devices behind a USB-C or Thunderbolt monitor/dock wake the
+# laptop from s2idle. Wakeup is enabled on every external (non-root) USB2 hub
+# on any controller and, when such a hub appears, on the root hub of its bus.
+# The Intel Goshen Ridge PCI bridges (Dell U3425WE, Thunderbolt 4) are also
+# enabled so wake events reach the CPU through the Thunderbolt tunnel.
+# Side effect: hubs and the root hub wake on any port change, so plugging or
+# unplugging USB devices while suspended also wakes the laptop.
+# USB3 hubs are left alone (the Dell's USB3 LAN adapter is wake-enabled).
 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x0b26", ATTR{power/wakeup}="enabled"
-ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTRS{vendor}=="0x8086", ATTRS{device}=="0x0b27", ATTR{power/wakeup}="enabled"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", ATTR{power/wakeup}="enabled", RUN+="/bin/sh -c 'echo enabled > /sys/bus/usb/devices/usb$attr{busnum}/power/wakeup'"

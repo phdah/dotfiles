@@ -177,7 +177,7 @@ display-i3:
 	@sudo udevadm control --reload-rules
 	@sudo udevadm trigger -c change -s drm
 
-monitor-wakeup: ## Let USB keyboards behind the Thunderbolt monitor wake from suspend
+monitor-wakeup: ## Let USB keyboards behind USB-C/Thunderbolt monitors and docks wake from suspend
 	@printf 'Installing monitor USB wakeup rule\n'
 	@sudo install -m 644 "$(BUILD_DIR)/99-monitor-wakeup.rules" "/etc/udev/rules.d/99-monitor-wakeup.rules"
 	@sudo udevadm control --reload-rules
