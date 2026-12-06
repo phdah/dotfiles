@@ -1,11 +1,20 @@
 #!/bin/bash
 
-# Mirrors the CloudConnexa VPN connection state to a sentinel file so
-# i3status' "path_exists" module can show a red/green indicator.
-SENTINEL="/tmp/openvpn3-connected"
+# Mirrors the CloudConnexa VPN state to an i3status read_file sentinel.
+SENTINEL="/tmp/openvpn3-status"
+
+if [ -f "$HOME/.envvar" ]; then
+    # shellcheck disable=SC1090
+    source "$HOME/.envvar"
+fi
+
+if [ "${I3_WORKSTATION_STATUS:-1}" = "0" ]; then
+    : > "$SENTINEL"
+    exit 0
+fi
 
 if openvpn3 sessions-list 2>/dev/null | grep -A2 "Config name: CloudConnexa" | grep -q "Client connected"; then
-    touch "$SENTINEL"
+    echo "VPN: yes" > "$SENTINEL"
 else
-    rm -f "$SENTINEL"
+    echo "VPN: no" > "$SENTINEL"
 fi

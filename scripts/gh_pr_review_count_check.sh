@@ -7,6 +7,17 @@ REVIEW_SENTINEL="/tmp/gh-pr-review-count"
 RESPONSE_SENTINEL="/tmp/gh-pr-response-count"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+if [ -f "$HOME/.envvar" ]; then
+    # shellcheck disable=SC1090
+    source "$HOME/.envvar"
+fi
+
+if [ "${I3_WORKSTATION_STATUS:-1}" = "0" ]; then
+    : > "$REVIEW_SENTINEL"
+    : > "$RESPONSE_SENTINEL"
+    exit 0
+fi
+
 prs=$("$SCRIPT_DIR/gh_pr_reviews.sh")
 
 write_count() {
