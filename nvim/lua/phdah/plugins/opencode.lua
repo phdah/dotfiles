@@ -4,6 +4,7 @@ local load = lib.once(function()
     require("phdah.plugins.blink")()
     lib.load({ "plenary.nvim", "opencode.nvim" })
     require("opencode").setup({
+        opencode_executable = vim.env.OPENCODE_V2 == "1" and "opencode2" or "opencode",
         default_mode = "orchestrator",
         keymap_prefix = "<leader>a",
         quick_chat = { default_agent = "build" },
