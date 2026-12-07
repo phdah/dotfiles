@@ -9,7 +9,9 @@
 #   followup: you reviewed it (not authored, latest review not APPROVED) and
 #             the latest human activity (comment, review or commit) is from
 #             someone else; your own comment, review or commit clears it. A PR
-#             listed as review is not repeated as followup
+#             listed as review is not repeated as followup. Unsubscribing from
+#             or ignoring the PR on GitHub hides its followup; your own comment
+#             or an @mention re-subscribes you, so it can return
 # Repos listed in ~/.gh_pr_exclude (one owner/name per line) are skipped.
 # Output: one PR per line as "type<TAB>repo<TAB>title<TAB>url"
 
@@ -35,7 +37,7 @@ query {
   review: search(query: "is:pr is:open archived:false review-requested:@me", type: ISSUE, first: 100) { nodes { ...pr } }
   mine: search(query: "is:pr is:open archived:false author:@me", type: ISSUE, first: 100) { nodes { ...pr } }
   followup: search(query: "is:pr is:open archived:false reviewed-by:@me -author:@me", type: ISSUE, first: 100) {
-    nodes { ...pr ... on PullRequest { latestOpinionatedReviews(first: 100) { nodes { author { login } state } } } }
+    nodes { ...pr ... on PullRequest { viewerSubscription latestOpinionatedReviews(first: 100) { nodes { author { login } state } } } }
   }
 }'
 
@@ -53,6 +55,7 @@ JQ='
     | .data.followup.nodes[]
     | select(
         (.url | IN($requested[]) | not)
+        and (.viewerSubscription | IN("UNSUBSCRIBED","IGNORED") | not)
         and ([.latestOpinionatedReviews.nodes[]
               | select(.author.login == $me and .state == "APPROVED")] | length == 0)
         and (
