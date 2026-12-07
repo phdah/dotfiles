@@ -65,7 +65,7 @@ function pr-review() {
     local out key selection repo url hostname dir notify_cmd
     out=$(~/repos/dotfiles/scripts/gh_pr_reviews.sh | fzf --delimiter='\t' --with-nth=1,2,3 \
         --expect=ctrl-i,ctrl-b \
-        --header 'review: requested from you, response: reply on your PR | enter/ctrl-b: browser, ctrl-i: Octo')
+        --header 'review: requested from you, response: reply on your PR, followup: new activity on a PR you reviewed | enter/ctrl-b: browser, ctrl-i: Octo')
     [ -z "$out" ] && return
     key=$(head -1 <<< "$out")
     selection=$(tail -n +2 <<< "$out")

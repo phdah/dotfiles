@@ -6,6 +6,10 @@
 #   response: you authored it and the latest human activity (comment or
 #             review) is from someone else; your own comment or a new commit
 #             clears it
+#   followup: you reviewed it (not authored, latest review not APPROVED) and
+#             the latest human activity (comment, review or commit) is from
+#             someone else; your own comment, review or commit clears it. A PR
+#             listed as review is not repeated as followup
 # Repos listed in ~/.gh_pr_exclude (one owner/name per line) are skipped.
 # Output: one PR per line as "type<TAB>repo<TAB>title<TAB>url"
 
@@ -21,7 +25,8 @@ fragment pr on PullRequest {
     nodes {
       __typename
       ... on IssueComment { author { __typename login } }
-      ... on PullRequestReview { author { __typename login } }
+      ... on PullRequestReview { state author { __typename login } }
+      ... on PullRequestCommit { commit { author { user { login } } } }
     }
   }
 }
@@ -29,6 +34,9 @@ query {
   viewer { login }
   review: search(query: "is:pr is:open archived:false review-requested:@me", type: ISSUE, first: 100) { nodes { ...pr } }
   mine: search(query: "is:pr is:open archived:false author:@me", type: ISSUE, first: 100) { nodes { ...pr } }
+  followup: search(query: "is:pr is:open archived:false reviewed-by:@me -author:@me", type: ISSUE, first: 100) {
+    nodes { ...pr ... on PullRequest { latestOpinionatedReviews(first: 100) { nodes { author { login } state } } } }
+  }
 }'
 
 JQ='
@@ -40,7 +48,24 @@ JQ='
         [.timelineItems.nodes[] | select(.author.__typename != "Bot")] | last
         | . != null and .__typename != "PullRequestCommit" and .author.login != $me
       )
-    | row("response"))'
+    | row("response")),
+  ([.data.review.nodes[].url] as $requested
+    | .data.followup.nodes[]
+    | select(
+        (.url | IN($requested[]) | not)
+        and ([.latestOpinionatedReviews.nodes[]
+              | select(.author.login == $me and .state == "APPROVED")] | length == 0)
+        and (
+          [.timelineItems.nodes[]
+            | select(.author.__typename != "Bot"
+                     and (.__typename != "PullRequestReview" or .state != "PENDING"))]
+          | last
+          | . != null
+            and (if .__typename == "PullRequestCommit" then .commit.author.user.login
+                 else .author.login end) != $me
+        )
+      )
+    | row("followup"))'
 
 for host in $(grep -E '^[^[:space:]#]+:' "$HOSTS_FILE" | sed 's/:$//'); do
     GH_HOST="$host" gh api graphql -f query="$QUERY" --jq "$JQ" 2>/dev/null
