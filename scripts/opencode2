@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# Run opencode V2 side by side with V1: isolated config dir (git worktree of
+# the v2-migration branch) and a one-off copy of the V1 database. The V2
+# binary lives outside PATH so it never shadows ~/.opencode/bin/opencode.
+export OPENCODE_CONFIG_DIR="$HOME/.config/opencode-v2"
+export OPENCODE_DB="$HOME/.local/share/opencode/opencode-v2.db"
+
+BIN="$HOME/.opencode2/bin/opencode"
+
+if [ ! -x "$BIN" ]; then
+    echo "opencode2: V2 binary not found or not executable: $BIN" >&2
+    exit 1
+fi
+
+exec "$BIN" "$@"

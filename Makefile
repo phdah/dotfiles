@@ -209,6 +209,7 @@ ubuntu-symlink: ## Symlink dotfiles to repo
 	@ln -sf $(BUILD_DIR)/openvpn-status-check.service $(CONFIG)/systemd/user/openvpn-status-check.service
 	@ln -sf $(BUILD_DIR)/openvpn-status-check.timer $(CONFIG)/systemd/user/openvpn-status-check.timer
 	@ln -sf $(BUILD_DIR)/opencode-dictate.service $(CONFIG)/systemd/user/opencode-dictate.service
+	@ln -sf $(BUILD_DIR)/scripts/opencode2 $(HOME)/.local/bin/opencode2
 
 arch-symlink: ## Symlink for arch
 	@printf 'Setting up symlinks for arch\n'
