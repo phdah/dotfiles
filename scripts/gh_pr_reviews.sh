@@ -12,6 +12,8 @@
 #             listed as review is not repeated as followup. Unsubscribing from
 #             or ignoring the PR on GitHub hides its followup; your own comment
 #             or an @mention re-subscribes you, so it can return
+# Bots and Atlantis (terraform-atlantis) comments and reviews are not counted as
+# activity.
 # Repos listed in ~/.gh_pr_exclude (one owner/name per line) are skipped.
 # Output: one PR per line as "type<TAB>repo<TAB>title<TAB>url"
 
@@ -23,7 +25,7 @@ EXCLUDE_FILE="$HOME/.gh_pr_exclude"
 QUERY='
 fragment pr on PullRequest {
   title url repository { nameWithOwner }
-  timelineItems(last: 20, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT]) {
+  timelineItems(last: 100, itemTypes: [ISSUE_COMMENT, PULL_REQUEST_REVIEW, PULL_REQUEST_COMMIT]) {
     nodes {
       __typename
       ... on IssueComment { author { __typename login } }
@@ -44,10 +46,11 @@ query {
 JQ='
 .data.viewer.login as $me
 | def row($type): "\($type)\t\(.repository.nameWithOwner)\t\(.title)\t\(.url)";
+  def human: .author.__typename != "Bot" and .author.login != "terraform-atlantis";
   (.data.review.nodes[] | row("review  ")),
   (.data.mine.nodes[]
     | select(
-        [.timelineItems.nodes[] | select(.author.__typename != "Bot")] | last
+        [.timelineItems.nodes[] | select(human)] | last
         | . != null and .__typename != "PullRequestCommit" and .author.login != $me
       )
     | row("response")),
@@ -60,7 +63,7 @@ JQ='
               | select(.author.login == $me and .state == "APPROVED")] | length == 0)
         and (
           [.timelineItems.nodes[]
-            | select(.author.__typename != "Bot"
+            | select(human
                      and (.__typename != "PullRequestReview" or .state != "PENDING"))]
           | last
           | . != null
