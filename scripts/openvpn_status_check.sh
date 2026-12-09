@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Mirrors the CloudConnexa VPN state to an i3status read_file sentinel.
+# Mirrors the CloudConnexa VPN state to an i3status read_file sentinel (missing file = disconnected).
 SENTINEL="/tmp/openvpn3-status"
 
 if [ -f "$HOME/.envvar" ]; then
@@ -16,5 +16,5 @@ fi
 if openvpn3 sessions-list 2>/dev/null | grep -A2 "Config name: CloudConnexa" | grep -q "Client connected"; then
     echo "VPN: yes" > "$SENTINEL"
 else
-    echo "VPN: no" > "$SENTINEL"
+    rm -f "$SENTINEL"
 fi
