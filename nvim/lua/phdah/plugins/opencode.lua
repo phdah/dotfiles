@@ -6,6 +6,7 @@ local load = lib.once(function()
     require("opencode").setup({
         opencode_executable = vim.env.OPENCODE_V2 == "1" and "opencode2" or "opencode",
         default_mode = "orchestrator",
+        lock_session_to_directory = true,
         keymap_prefix = "<leader>a",
         quick_chat = { default_agent = "build" },
         keymap = {
