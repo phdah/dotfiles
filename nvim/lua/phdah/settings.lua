@@ -77,18 +77,7 @@ vim.o.shortmess = "at"
 -- Set window boarder to rounded
 vim.o.winborder = "rounded"
 
--- Auto-change window-local dir to current file's dir (same UX as autochdir but
--- keeps global/process cwd stable at git root for tools like opencode)
-local autodirGroup = vim.api.nvim_create_augroup("AutoLcd", { clear = true })
-vim.api.nvim_create_autocmd("BufEnter", {
-    group = autodirGroup,
-    callback = function()
-        local dir = vim.fn.expand("%:p:h")
-        if vim.fn.isdirectory(dir) == 1 then
-            vim.cmd.lcd(dir)
-        end
-    end,
-})
+-- Keep cwd static at the git root (opencode needs a stable cwd)
 vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
     callback = function()
