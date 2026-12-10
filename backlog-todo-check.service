@@ -1,0 +1,6 @@
+[Unit]
+Description=Update Backlog.md due to-do count sentinel for i3status
+
+[Service]
+Type=oneshot
+ExecStart=%h/repos/dotfiles/scripts/backlog_todo_count_check.sh

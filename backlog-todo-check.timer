@@ -1,0 +1,9 @@
+[Unit]
+Description=Periodically check for due Backlog.md to-dos
+
+[Timer]
+OnCalendar=hourly
+OnBootSec=10s
+
+[Install]
+WantedBy=timers.target

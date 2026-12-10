@@ -208,6 +208,10 @@ ubuntu-symlink: ## Symlink dotfiles to repo
 	@ln -sf $(BUILD_DIR)/scripts/openvpn_toggle.sh $(HOME)/.local/bin/openvpn_toggle.sh
 	@ln -sf $(BUILD_DIR)/openvpn-status-check.service $(CONFIG)/systemd/user/openvpn-status-check.service
 	@ln -sf $(BUILD_DIR)/openvpn-status-check.timer $(CONFIG)/systemd/user/openvpn-status-check.timer
+	@ln -sf $(BUILD_DIR)/gh-pr-review-check.service $(CONFIG)/systemd/user/gh-pr-review-check.service
+	@ln -sf $(BUILD_DIR)/gh-pr-review-check.timer $(CONFIG)/systemd/user/gh-pr-review-check.timer
+	@ln -sf $(BUILD_DIR)/backlog-todo-check.service $(CONFIG)/systemd/user/backlog-todo-check.service
+	@ln -sf $(BUILD_DIR)/backlog-todo-check.timer $(CONFIG)/systemd/user/backlog-todo-check.timer
 	@ln -sf $(BUILD_DIR)/opencode-dictate.service $(CONFIG)/systemd/user/opencode-dictate.service
 	@ln -sf $(BUILD_DIR)/scripts/opencode2 $(HOME)/.local/bin/opencode2
 
