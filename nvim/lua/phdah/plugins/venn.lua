@@ -100,58 +100,157 @@ local function put(win, lnum, col, text)
     })
 end
 
--- Right-drag draws an arrow from press to release: horizontal first, then
--- vertical. venn joins the corner and puts the arrowhead on the last
--- segment, pointing in the drag direction; the preview mimics that.
+-- Character at each virtual column (1-based) of `line`, in one pass.
+local function columns(line)
+    local cols, col = {}, 1
+    for ch in line:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        cols[col] = ch
+        col = col + vim.api.nvim_strwidth(ch)
+    end
+    return cols
+end
+
+-- venn.parse() scans its whole charset per call, so cache it per char.
+local parsed = {}
+local function parse(ch)
+    if parsed[ch] == nil then
+        parsed[ch] = require("venn").parse(ch) or false
+    end
+    return parsed[ch] and vim.list_slice(parsed[ch]) or { " ", " ", " ", " " }
+end
+
+-- Character venn has for `ch` plus a line in each of `dirs` (venn's
+-- directions: 1-4 is up/down/left/right), or nil when it has none.
+local function merge(ch, dirs)
+    local o = parse(ch)
+    for _, d in ipairs(dirs) do
+        o[d] = "s"
+    end
+    return require("venn").gen(o)
+end
+
+-- Right-drag draws an arrow from press to release. A left click while
+-- dragging drops a waypoint at the mouse and the arrow carries on from
+-- there, so it can have any number of legs. Each leg starts along the axis
+-- of its first move away from its start (the larger change on a diagonal,
+-- horizontal on a tie) and bends once to reach the mouse; going back to the
+-- leg's start picks the axis again. venn joins the corners and puts the
+-- arrowhead on the last segment, pointing in the drag direction; the
+-- preview mimics that.
 -- If the mouse leaves the window's text area mid-drag, the arrow stays at
 -- the last valid position (`arrow_end`) instead of going out of bounds.
-local arrow_start, arrow_end
+-- `points` are the press and the waypoints, `axes` the axis ("h" or "v") of
+-- each finished leg and `axis` that of the leg being dragged.
+local points, axes, axis, arrow_end
 local function arrow_press()
-    arrow_start = mouse_pos()
-    arrow_end = arrow_start
+    arrow_end = mouse_pos()
+    points = arrow_end and { arrow_end }
+    axes, axis = {}, nil
+end
+
+-- Axis of a leg that first moves from `a` to `b`.
+local function pick_axis(a, b)
+    return math.abs(b[2] - a[2]) > math.abs(b[3] - a[3]) and "v" or "h"
+end
+
+-- The straight segments { line1, col1, line2, col2 } the arrow ending at
+-- `stop` is drawn with, in order, each as venn's :VBox from tail to head.
+local function arrow_segments(stop)
+    local segs = {}
+    for i, a in ipairs(points) do
+        local b = points[i + 1] or stop
+        local ax = axes[i] or axis or pick_axis(a, b)
+        local corner = ax == "h" and { a[2], b[3] } or { b[2], a[3] }
+        for _, s in ipairs({
+            { a[2], a[3], corner[1], corner[2] },
+            { corner[1], corner[2], b[2], b[3] },
+        }) do
+            if s[1] ~= s[3] or s[2] ~= s[4] then
+                segs[#segs + 1] = s
+            end
+        end
+    end
+    return segs
+end
+
+-- Overlay what :VBox would draw for `segs`, simulated cell by cell on a
+-- sparse copy of the buffer: a segment's tail and head merge with the
+-- character there (venn's parse/gen) and the head is an arrowhead when it
+-- can't.
+local function arrow_draw(win, segs)
+    local buf = vim.api.nvim_win_get_buf(win)
+    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+    local base, drawn = {}, {}
+    local function get(l, c)
+        if not base[l] then
+            local line = vim.api.nvim_buf_get_lines(buf, l - 1, l, false)[1]
+            base[l] = columns(line or "")
+        end
+        return (drawn[l] or {})[c] or base[l][c] or " "
+    end
+    for _, s in ipairs(segs) do
+        local l1, c1, l2, c2 = unpack(s)
+        local len = math.abs(l2 - l1) + math.abs(c2 - c1)
+        local dl, dc = (l2 - l1) / len, (c2 - c1) / len
+        -- venn's directions (1-4 up/down/left/right): tail towards head
+        local fwd = dl > 0 and 2 or dl < 0 and 1 or dc > 0 and 4 or 3
+        local back, arrow = ({ 2, 1, 4, 3 })[fwd], ({ "▲", "▼", "◄", "►" })[fwd]
+        for i = 0, len do
+            local l, c = l1 + dl * i, c1 + dc * i
+            local ch = dl ~= 0 and "│" or "─"
+            if i == 0 then
+                ch = merge(get(l, c), { fwd }) or ch
+            elseif i == len then
+                ch = merge(get(l, c), { back }) or arrow
+            end
+            drawn[l] = drawn[l] or {}
+            drawn[l][c] = ch
+        end
+    end
+    for l, row in pairs(drawn) do
+        for c, ch in pairs(row) do
+            put(win, l, c, ch)
+        end
+    end
+end
+
+-- Follow the mouse and lock the axis of the current leg on its first move.
+local function arrow_track()
+    local from = points[#points]
+    arrow_end = mouse_pos(from[1]) or arrow_end
+    if arrow_end[2] == from[2] and arrow_end[3] == from[3] then
+        axis = nil
+    else
+        axis = axis or pick_axis(from, arrow_end)
+    end
 end
 local function arrow_drag()
-    local start = arrow_start
-    if not start then
+    if not points then
         return
     end
-    arrow_end = mouse_pos(start[1]) or arrow_end
-    local win, l1, c1, l2, c2 = start[1], start[2], start[3], arrow_end[2], arrow_end[3]
-    vim.api.nvim_buf_clear_namespace(vim.api.nvim_win_get_buf(win), ns, 0, -1)
-    local horizontal, vertical = c1 ~= c2, l1 ~= l2
-    if horizontal then
-        local text = string.rep("─", math.abs(c2 - c1) + 1)
-        if vertical then
-            -- the corner replaces the last horizontal cell (at c2)
-            local corner = (c2 > c1) and (l2 > l1 and "┐" or "┘") or (l2 > l1 and "┌" or "└")
-            text = c2 > c1 and text:sub(1, -4) .. corner or corner .. text:sub(4)
-        else
-            text = c2 > c1 and text:sub(1, -4) .. "►" or "◄" .. text:sub(4)
-        end
-        put(win, l1, math.min(c1, c2), text)
-    end
-    if vertical then
-        local step = l2 > l1 and 1 or -1
-        for l = horizontal and l1 + step or l1, l2, step do
-            put(win, l, c2, l == l2 and (step > 0 and "▼" or "▲") or "│")
-        end
+    arrow_track()
+    arrow_draw(points[1][1], arrow_segments(arrow_end))
+end
+-- A click before the current leg has moved has nothing to drop.
+local function arrow_waypoint()
+    arrow_track()
+    if axis then
+        points[#points + 1] = arrow_end
+        axes[#axes + 1] = axis
+        axis = nil
     end
 end
 local function arrow_release()
-    local start = arrow_start
-    arrow_start = nil
-    if not start then
+    if not points then
         return
     end
-    local stop = mouse_pos(start[1]) or arrow_end
-    local win, l1, c1, l2, c2 = start[1], start[2], start[3], stop[2], stop[3]
+    local win = points[1][1]
+    local segs = arrow_segments(mouse_pos(win) or arrow_end)
+    points = nil
     vim.api.nvim_buf_clear_namespace(vim.api.nvim_win_get_buf(win), ns, 0, -1)
     local keys = ""
-    if c1 ~= c2 then
-        keys = keys .. ("%dG%d|<C-v>%d|:VBox<CR>"):format(l1, c1, c2)
-    end
-    if l1 ~= l2 then
-        keys = keys .. ("%dG%d|<C-v>%dG%d|:VBox<CR>"):format(l1, c2, l2, c2)
+    for _, s in ipairs(segs) do
+        keys = keys .. ("%dG%d|<C-v>%dG%d|:VBox<CR>"):format(unpack(s))
     end
     if keys ~= "" then
         vim.cmd("silent normal! " .. vim.keycode(keys))
@@ -186,8 +285,9 @@ end
 -- Buffer-local "draw mode": HJKL draw lines (arrowheads are added where a
 -- line ends), in visual mode w/g/y/r draw a box around the selection
 -- (keyboard <C-v> or a left mouse drag) in one of the color styles above
--- and d erases it, and a right mouse drag draws an arrow. Mouse is globally off in settings.lua, so it's switched on only
--- while drawing and restored afterwards.
+-- and d erases it, and a right mouse drag draws an arrow (a left click
+-- mid-drag adds a bend). Mouse is globally off in settings.lua, so it's
+-- switched on only while drawing and restored afterwards.
 local maps = {
     { "n", "H", "<C-v>h:VBox<CR>" },
     { "n", "J", "<C-v>j:VBox<CR>" },
@@ -201,33 +301,36 @@ local maps = {
     { "v", "y", ":VBoxHO<CR>" }, -- heavy, yellow
     { "v", "r", ":<C-u>lua require('venn').draw_box_over('r')<CR>" }, -- dashed, red
     { "v", "d", erase },
-    { "n", "<RightMouse>", arrow_press },
-    { "n", "<RightDrag>", arrow_drag },
-    { "n", "<RightRelease>", arrow_release },
-    -- A second right click within 'mousetime' arrives as <2-RightMouse>,
-    -- which (unmapped) opens the default PopUp menu.
-    { "n", "<2-RightMouse>", arrow_press },
-    { "n", "<3-RightMouse>", arrow_press },
-    { "n", "<4-RightMouse>", arrow_press },
 }
 
--- Character at each virtual column (1-based) of `line`, in one pass.
-local function columns(line)
-    local cols, col = {}, 1
-    for ch in line:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        cols[col] = ch
-        col = col + vim.api.nvim_strwidth(ch)
+-- While an arrow is being drawn, left clicks (and their releases) drop
+-- waypoints instead of moving the cursor; otherwise they act as usual.
+local function unless_arrow(key, on_arrow)
+    return function()
+        if not points then
+            return key
+        end
+        if on_arrow then
+            on_arrow()
+        end
+        return ""
     end
-    return cols
 end
 
--- venn.parse() scans its whole charset per call, so cache it per char.
-local parsed = {}
-local function parse(ch)
-    if parsed[ch] == nil then
-        parsed[ch] = require("venn").parse(ch) or false
+-- A second right click within 'mousetime' arrives as <2-RightMouse>, which
+-- (unmapped) opens the default PopUp menu, and click counts carry over to
+-- the drag and the release (and to the left clicks).
+local expr = { expr = true }
+for _, count in ipairs({ "", "2-", "3-", "4-" }) do
+    local function key(name)
+        return "<" .. count .. name .. ">"
     end
-    return parsed[ch] and vim.list_slice(parsed[ch]) or { " ", " ", " ", " " }
+    table.insert(maps, { "n", key("RightMouse"), arrow_press })
+    table.insert(maps, { "n", key("RightDrag"), arrow_drag })
+    table.insert(maps, { "n", key("RightRelease"), arrow_release })
+    local click, release = key("LeftMouse"), key("LeftRelease")
+    table.insert(maps, { "n", click, unless_arrow(click, arrow_waypoint), expr })
+    table.insert(maps, { "n", release, unless_arrow(release), expr })
 end
 
 -- Character `w` (VBoxO) will put at virtual column `col` (`cols` from
@@ -235,13 +338,7 @@ end
 -- parse/gen; index 1-4 is up/down/left/right) plus `dirs`. Mirrors venn's
 -- draw_box_over().
 local function merged(cols, col, dirs)
-    local o = parse(cols[col] or " ")
-    local clean = { " ", " ", " ", " " }
-    for _, d in ipairs(dirs) do
-        o[d], clean[d] = "s", "s"
-    end
-    local venn = require("venn")
-    return venn.gen(o) or venn.gen(clean)
+    return merge(cols[col] or " ", dirs) or merge(" ", dirs)
 end
 
 -- While in visual mode, outline the box w/g/y/r would draw (in the thin
@@ -293,7 +390,8 @@ local function enable(buf, win)
         return
     end
     for _, m in ipairs(maps) do
-        vim.keymap.set(m[1], m[2], m[3], { buffer = buf, silent = true })
+        local opts = vim.tbl_extend("force", { buffer = buf, silent = true }, m[4] or {})
+        vim.keymap.set(m[1], m[2], m[3], opts)
     end
     vim.api.nvim_create_autocmd({ "CursorMoved", "ModeChanged" }, {
         group = vim.api.nvim_create_augroup("phdah.venn.select." .. buf, { clear = true }),
@@ -321,6 +419,7 @@ local function disable(buf, win)
     end
     vim.api.nvim_del_augroup_by_name("phdah.venn.select." .. buf)
     vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+    points = nil
     if win then
         vim.wo[win].virtualedit = vim.b[buf].venn_ve
         vim.wo[win].winhighlight = vim.b[buf].venn_whl
