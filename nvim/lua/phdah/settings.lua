@@ -77,11 +77,14 @@ vim.o.shortmess = "at"
 -- Set window boarder to rounded
 vim.o.winborder = "rounded"
 
--- Keep cwd static at the git root (opencode needs a stable cwd)
+-- Keep cwd static at the opened file's git root (opencode needs a stable cwd)
 vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
     callback = function()
-        vim.cmd.cd(require("nvim-utils").Git.find_git_root())
+        local root = vim.fs.root(0, ".git")
+        if root then
+            vim.cmd.cd(root)
+        end
     end,
 })
 
