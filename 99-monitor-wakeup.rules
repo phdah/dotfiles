@@ -1,10 +1,17 @@
 # Let USB input devices behind a USB-C or Thunderbolt monitor/dock wake the
 # laptop from s2idle. Wakeup is enabled on every external (non-root) USB2 hub
 # on any controller and, when such a hub appears, on the root hub of its bus.
+# Root hubs on the internal PCH xHCI (8086:7e7d) are never enabled: internal
+# devices there (fingerprint reader, webcam, Bluetooth) would wake the laptop
+# immediately. So a keyboard behind a hub on a direct laptop USB-C port on that
+# controller cannot wake it.
 # The Intel Goshen Ridge PCI bridges (Dell U3425WE, Thunderbolt 4) are also
 # enabled so wake events reach the CPU through the Thunderbolt tunnel.
 # Side effect: hubs and the root hub wake on any port change, so plugging or
 # unplugging USB devices while suspended also wakes the laptop.
 # USB3 hubs are left alone (the Dell's USB3 LAN adapter is wake-enabled).
 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x0b26", ATTR{power/wakeup}="enabled"
-ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", ATTR{power/wakeup}="enabled", RUN+="/bin/sh -c 'echo enabled > /sys/bus/usb/devices/usb$attr{busnum}/power/wakeup'"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", ATTR{power/wakeup}="enabled"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", ATTRS{vendor}=="0x8086", ATTRS{device}=="0x7e7d", GOTO="monitor_wakeup_end"
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", RUN+="/bin/sh -c 'echo enabled > /sys/bus/usb/devices/usb$attr{busnum}/power/wakeup'"
+LABEL="monitor_wakeup_end"
