@@ -2,7 +2,9 @@ local lib = require("phdah.plugins.lib")
 
 local load = lib.once(function()
     require("phdah.plugins.blink")()
-    lib.load({ "plenary.nvim", "opencode.nvim" })
+    lib.load({ "plenary.nvim" })
+    -- Loaded from the local fork checkout rather than vim.pack, same as nvim-dbee.
+    vim.opt.rtp:prepend(vim.fn.expand("~/repos/privat/opencode.nvim"))
     require("opencode").setup({
         opencode_executable = vim.env.OPENCODE_V2 == "1" and "opencode2" or "opencode",
         default_mode = "orchestrator",

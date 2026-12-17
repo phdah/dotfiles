@@ -68,7 +68,6 @@ local SPECS = {
     ["snipe.nvim"] = { src = "https://github.com/leath-dub/snipe.nvim" },
     ["csvview.nvim"] = { src = "https://github.com/hat0uma/csvview.nvim" },
     ["yank-path.nvim"] = { src = "https://github.com/ywpkwon/yank-path.nvim" },
-    ["opencode.nvim"] = { src = "https://github.com/sudo-tee/opencode.nvim" },
     ["obsidian.nvim"] = { src = "https://github.com/obsidian-nvim/obsidian.nvim", version = vim.version.range("*") },
     ["render-markdown.nvim"] = { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
     ["live-preview.nvim"] = { src = "https://github.com/brianhuster/live-preview.nvim" },

@@ -77,13 +77,32 @@ vim.o.shortmess = "at"
 -- Set window boarder to rounded
 vim.o.winborder = "rounded"
 
--- Keep cwd static at the opened file's git root (opencode needs a stable cwd)
+-- Each file buffer's window follows its file's dir (window-local :lcd), while the
+-- global cwd stays at the opened file's git root (opencode uses the global cwd).
+local function lcd_to_file_dir()
+    if vim.bo.buftype ~= "" or vim.api.nvim_buf_get_name(0) == "" then
+        return
+    end
+    local dir = vim.fn.expand("%:p:h")
+    if vim.fn.isdirectory(dir) == 1 then
+        vim.cmd.lcd(dir)
+    end
+end
+
+local lcdGroup = vim.api.nvim_create_augroup("AutoLcd", { clear = true })
+vim.api.nvim_create_autocmd("BufEnter", {
+    group = lcdGroup,
+    callback = lcd_to_file_dir,
+})
+
 vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
     callback = function()
         local root = vim.fs.root(0, ".git")
         if root then
             vim.cmd.cd(root)
+            -- :cd clears the window-local dir the initial BufEnter set
+            lcd_to_file_dir()
         end
     end,
 })

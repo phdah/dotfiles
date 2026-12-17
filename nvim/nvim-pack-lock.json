@@ -177,10 +177,6 @@
       "rev": "1af6ffb9b5229a856e8090fa2f690e0931a5aace",
       "src": "https://github.com/jbyuki/one-small-step-for-vimkind"
     },
-    "opencode.nvim": {
-      "rev": "8a873f76027acd559ad645a83e510bd2d2b7c706",
-      "src": "https://github.com/sudo-tee/opencode.nvim"
-    },
     "plenary.nvim": {
       "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
       "src": "https://github.com/nvim-lua/plenary.nvim"
