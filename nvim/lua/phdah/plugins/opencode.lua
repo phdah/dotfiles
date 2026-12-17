@@ -24,6 +24,23 @@ local load = lib.once(function()
             },
         },
     })
+
+    -- Opencode windows inherit the code window's nested :lcd (see AutoLcd in settings.lua);
+    -- pin them to the session directory so :pwd and blink.cmp's path source resolve there.
+    local function lcd_to_session_dir()
+        if vim.bo.filetype:find("^opencode") == nil then
+            return
+        end
+        local dir = require("opencode.state").current_cwd or vim.fn.getcwd(-1, 0)
+        if vim.fn.isdirectory(dir) == 1 and vim.fn.getcwd() ~= dir then
+            vim.cmd.lcd(vim.fn.fnameescape(dir))
+        end
+    end
+    vim.api.nvim_create_autocmd({ "FileType", "BufEnter", "WinEnter" }, {
+        group = vim.api.nvim_create_augroup("OpencodeWindowLcd", { clear = true }),
+        pattern = "*",
+        callback = lcd_to_session_dir,
+    })
 end)
 
 lib.on_command("Opencode", load)
