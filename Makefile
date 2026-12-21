@@ -178,8 +178,9 @@ display-i3:
 	@sudo udevadm trigger -c change -s drm
 
 monitor-wakeup: ## Let USB keyboards behind USB-C/Thunderbolt monitors and docks wake from suspend
-	@printf 'Installing monitor USB wakeup rule\n'
+	@printf 'Installing monitor USB wakeup rule and sleep hook\n'
 	@sudo install -m 644 "$(BUILD_DIR)/99-monitor-wakeup.rules" "/etc/udev/rules.d/99-monitor-wakeup.rules"
+	@sudo install -m 755 "$(BUILD_DIR)/monitor-wakeup.sleep" "/usr/lib/systemd/system-sleep/monitor-wakeup.sleep"
 	@sudo udevadm control --reload-rules
 	@sudo udevadm trigger -c add -s pci --attr-match=vendor=0x8086 --attr-match=device=0x0b26
 	@sudo udevadm trigger -c add -s usb --attr-match=bDeviceClass=09

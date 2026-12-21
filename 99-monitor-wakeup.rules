@@ -7,8 +7,9 @@
 # controller cannot wake it.
 # The Intel Goshen Ridge PCI bridges (Dell U3425WE, Thunderbolt 4) are also
 # enabled so wake events reach the CPU through the Thunderbolt tunnel.
-# Side effect: hubs and the root hub wake on any port change, so plugging or
-# unplugging USB devices while suspended also wakes the laptop.
+# Side effect: hubs and the root hub wake on any port change (plug, unplug,
+# monitor turned off). monitor-wakeup.sleep suspends again after such a wake
+# when no USB keyboard signalled it.
 # USB3 hubs are left alone (the Dell's USB3 LAN adapter is wake-enabled).
 ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x0b26", ATTR{power/wakeup}="enabled"
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="09", ATTR{speed}=="480", ATTR{devpath}!="0", ATTR{power/wakeup}="enabled"

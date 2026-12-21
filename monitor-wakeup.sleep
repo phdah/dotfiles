@@ -1,0 +1,96 @@
+#!/bin/sh
+# systemd system-sleep hook: suspend again after a wake that only a USB hub
+# caused. Installed by `make monitor-wakeup` to /usr/lib/systemd/system-sleep/.
+#
+# Why: 99-monitor-wakeup.rules wake-enables the USB2 hubs behind the monitor so
+# a keypress on the keyboard wakes the laptop. A wake-enabled hub also wakes on
+# connect and disconnect, and Linux has no way to mask that. So turning the
+# monitor off while suspended wakes the laptop too. This hook puts it back to
+# sleep unless a USB keyboard signalled the wake.
+#
+# systemd runs this only around a suspend (args: pre|post suspend), never while
+# the laptop is awake, so plugging something in while awake never runs it.
+#   pre:  save /sys/power/suspend_stats/success and the wakeup_count of every
+#         USB device to /run/monitor-wakeup.counts, replacing any older file.
+#   post: read and delete that file, then compare. No file, or the success
+#         count did not rise (suspend did not complete): stay awake.
+#         Otherwise, for each device whose wakeup_count rose:
+#           keyboard (interface 03/01/01) rose -> stay awake
+#           only hubs (class 09) rose          -> suspend again
+#           nothing but other devices rose     -> stay awake
+# Devices that were disconnected in between are ignored. Wakes that are not USB
+# (lid, power button, internal keyboard) raise no hub count, so stay awake.
+# Every decision is logged: journalctl -t monitor-wakeup
+#
+# Trade-offs: the laptop wakes briefly and the screen may flash before it
+# suspends again. A mouse or any other non-keyboard USB device does not keep it
+# awake. Plugging a suspended laptop into a monitor is not handled: the
+# monitor's USB devices did not exist before the suspend, so it may stay awake.
+#
+# MONITOR_WAKEUP_ROOT prefixes /sys and /run so tests can use a fake tree.
+
+[ "$2" = suspend ] || exit 0
+
+root="${MONITOR_WAKEUP_ROOT:-}"
+usb="$root/sys/bus/usb/devices"
+success="$root/sys/power/suspend_stats/success"
+state="$root/run/monitor-wakeup.counts"
+
+log() { logger -t monitor-wakeup "$*"; }
+attr() { cat "$1" 2>/dev/null; }
+
+case "$1" in
+pre)
+  rm -f "$state"
+  {
+    cat "$success" 2>/dev/null || echo
+    for d in "$usb"/*; do
+      count=$(attr "$d/power/wakeup_count")
+      [ -n "$count" ] && echo "${d##*/} $count"
+    done
+  } >"$state"
+  ;;
+post)
+  if [ ! -f "$state" ]; then
+    log "stay awake: no snapshot"
+    exit 0
+  fi
+  keyboards=""
+  hubs=""
+  other=""
+  {
+    read -r success_old
+    while read -r dev old; do
+      new=$(attr "$usb/$dev/power/wakeup_count")
+      [ -n "$new" ] && [ "$new" -gt "$old" ] || continue
+      kbd=""
+      for i in "$usb/$dev":*; do
+        [ "$(attr "$i/bInterfaceClass")" = 03 ] &&
+          [ "$(attr "$i/bInterfaceSubClass")" = 01 ] &&
+          [ "$(attr "$i/bInterfaceProtocol")" = 01 ] && kbd=1
+      done
+      if [ -n "$kbd" ]; then
+        keyboards="$keyboards $dev"
+      elif [ "$(attr "$usb/$dev/bDeviceClass")" = 09 ]; then
+        hubs="$hubs $dev"
+      else
+        other="$other $dev"
+      fi
+    done
+  } <"$state"
+  rm -f "$state"
+  rose="keyboards:${keyboards# } hubs:${hubs# } other:${other# }"
+  success_new=$(attr "$success")
+  if [ -z "$success_old" ] || [ -z "$success_new" ] || [ "$success_new" -le "$success_old" ]; then
+    log "stay awake: no completed suspend ($rose)"
+  elif [ -n "$keyboards" ]; then
+    log "stay awake: USB keyboard woke ($rose)"
+  elif [ -n "$hubs" ]; then
+    log "suspend again: USB hub woke without a keyboard ($rose)"
+    systemd-run --no-block --on-active=2 systemctl suspend ||
+      log "suspend again failed, staying awake"
+  else
+    log "stay awake: no USB hub woke ($rose)"
+  fi
+  ;;
+esac
