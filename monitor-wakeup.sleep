@@ -10,22 +10,31 @@
 #
 # systemd runs this only around a suspend (args: pre|post suspend), never while
 # the laptop is awake, so plugging something in while awake never runs it.
-#   pre:  save /sys/power/suspend_stats/success and the wakeup_count of every
-#         USB device to /run/monitor-wakeup.counts, replacing any older file.
+#   pre:  cancel any pending re-suspend from an earlier wake, then save
+#         /sys/power/suspend_stats/success and the event_count of every USB
+#         device to /run/monitor-wakeup.counts, replacing any older file.
 #   post: read and delete that file, then compare. No file, or the success
 #         count did not rise (suspend did not complete): stay awake.
-#         Otherwise, for each device whose wakeup_count rose:
+#         Otherwise, for each device whose event_count rose:
 #           keyboard (interface 03/01/01) rose -> stay awake
-#           only hubs (class 09) rose          -> suspend again
+#           only hubs (class 09) rose          -> suspend again in 30 s
 #           nothing but other devices rose     -> stay awake
-# Devices that were disconnected in between are ignored. Wakes that are not USB
-# (lid, power button, internal keyboard) raise no hub count, so stay awake.
-# Every decision is logged: journalctl -t monitor-wakeup
+# Turning the monitor off or on while suspended wakes a hub, so both suspend
+# again. Devices that were disconnected in between are ignored. Wakes that are
+# not USB (lid, power button, internal keyboard) raise no USB count, so stay
+# awake. Every decision is logged: journalctl -t monitor-wakeup
 #
-# Trade-offs: the laptop wakes briefly and the screen may flash before it
-# suspends again. A mouse or any other non-keyboard USB device does not keep it
-# awake. Plugging a suspended laptop into a monitor is not handled: the
-# monitor's USB devices did not exist before the suspend, so it may stay awake.
+# The count is /sys/bus/usb/devices/<dev>/wakeup/wakeup*/event_count.
+# power/wakeup_count only counts while /sys/power/wakeup_count is armed, which
+# systemd does not do, so it stays 0.
+#
+# Trade-offs: after a hub wake the laptop stays awake about 30 s (so the
+# monitor's hubs and keyboard come back and are wake-enabled) before it
+# suspends again, and the screen may turn on. Typing in that window does not
+# cancel it. The pending re-suspend is cancelled by the next suspend. A mouse or
+# any other non-keyboard USB device does not keep it awake. Plugging a suspended
+# laptop into a monitor is not handled: the monitor's USB devices did not exist
+# before the suspend, so it may stay awake.
 #
 # MONITOR_WAKEUP_ROOT prefixes /sys and /run so tests can use a fake tree.
 
@@ -38,15 +47,19 @@ state="$root/run/monitor-wakeup.counts"
 
 log() { logger -t monitor-wakeup "$*"; }
 attr() { cat "$1" 2>/dev/null; }
+events() { cat "$usb/$1"/wakeup/wakeup*/event_count 2>/dev/null; }
+stop_timer() { systemctl --no-block stop monitor-wakeup-resuspend.timer 2>/dev/null; }
 
 case "$1" in
 pre)
+  stop_timer
   rm -f "$state"
   {
     cat "$success" 2>/dev/null || echo
     for d in "$usb"/*; do
-      count=$(attr "$d/power/wakeup_count")
-      [ -n "$count" ] && echo "${d##*/} $count"
+      if count=$(events "${d##*/}") && [ -n "$count" ]; then
+        echo "${d##*/} $count"
+      fi
     done
   } >"$state"
   ;;
@@ -61,7 +74,7 @@ post)
   {
     read -r success_old
     while read -r dev old; do
-      new=$(attr "$usb/$dev/power/wakeup_count")
+      new=$(events "$dev")
       [ -n "$new" ] && [ "$new" -gt "$old" ] || continue
       kbd=""
       for i in "$usb/$dev":*; do
@@ -86,8 +99,9 @@ post)
   elif [ -n "$keyboards" ]; then
     log "stay awake: USB keyboard woke ($rose)"
   elif [ -n "$hubs" ]; then
-    log "suspend again: USB hub woke without a keyboard ($rose)"
-    systemd-run --no-block --on-active=2 systemctl suspend ||
+    log "suspend again in 30 s: USB hub woke without a keyboard ($rose)"
+    stop_timer
+    systemd-run --no-block --unit=monitor-wakeup-resuspend --on-active=30 systemctl suspend ||
       log "suspend again failed, staying awake"
   else
     log "stay awake: no USB hub woke ($rose)"
