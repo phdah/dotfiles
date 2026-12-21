@@ -95,14 +95,18 @@ vim.api.nvim_create_autocmd("BufEnter", {
     callback = lcd_to_file_dir,
 })
 
-vim.api.nvim_create_autocmd("VimEnter", {
-    once = true,
+-- Pin the global cwd once, at the first buffer inside a git repo. VimEnter may see no
+-- repo (bare nvim, dashboard, async open), so keep trying on BufEnter until one is
+-- found; returning true then deletes this autocmd.
+vim.api.nvim_create_autocmd({ "VimEnter", "BufEnter" }, {
+    group = lcdGroup,
     callback = function()
         local root = vim.fs.root(0, ".git")
         if root then
             vim.cmd.cd(root)
             -- :cd clears the window-local dir the initial BufEnter set
             lcd_to_file_dir()
+            return true
         end
     end,
 })
