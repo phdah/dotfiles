@@ -169,16 +169,40 @@ function M.exit_visual()
     vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
 end
 
--- Define `names` the moment any of them is typed but doesn't exist yet.
--- Nvim re-runs the original command (args/bang/range intact) once
--- CmdUndefined returns, as long as the command now exists.
--- See `:help CmdUndefined`.
+-- Define a placeholder for each of `names` so it shows up in cmdline
+-- completion before the plugin loads. Completing its arguments or running it
+-- calls `loader`, which must redefine the command (nvim_create_user_command
+-- or `command!` both replace the placeholder). The call is then sent on to
+-- the real command with range, bang and args intact.
+local STUB_DESC = "lazy-load stub"
+
 function M.on_command(names, loader)
-    vim.api.nvim_create_autocmd("CmdUndefined", {
-        pattern = names,
-        once = true,
-        callback = loader,
-    })
+    names = type(names) == "string" and { names } or names
+    for _, name in ipairs(names) do
+        local function ensure_loaded()
+            loader()
+            local cmd = vim.api.nvim_get_commands({})[name]
+            if cmd and cmd.definition == STUB_DESC then
+                error(("on_command: loading did not define :%s"):format(name))
+            end
+        end
+        vim.api.nvim_create_user_command(name, function(args)
+            ensure_loaded()
+            local range = args.range == 2 and ("%d,%d"):format(args.line1, args.line2)
+                or args.range == 1 and tostring(args.line1)
+                or ""
+            vim.cmd(("%s%s%s %s"):format(range, name, args.bang and "!" or "", args.args))
+        end, {
+            desc = STUB_DESC,
+            nargs = "*",
+            range = true,
+            bang = true,
+            complete = function(_, cmd_line)
+                ensure_loaded()
+                return vim.fn.getcompletion(cmd_line, "cmdline")
+            end,
+        })
+    end
 end
 
 -- Delete every plugin `vim.pack` has on disk that is no longer listed in
