@@ -181,4 +181,30 @@ function M.on_command(names, loader)
     })
 end
 
+-- Delete every plugin `vim.pack` has on disk that is no longer listed in
+-- `SPECS`. The `active == false` approach from `:help vim.pack` is wrong
+-- here: lazy plugins stay inactive until their trigger fires, so it would
+-- also delete plugins that are still wanted. Orphans are found by
+-- comparing the installed names against `SPECS` instead.
+function M.prune()
+    local orphans = vim.iter(vim.pack.get())
+        :map(function(p)
+            return p.spec.name
+        end)
+        :filter(function(name)
+            return not SPECS[name]
+        end)
+        :totable()
+    if #orphans == 0 then
+        vim.notify("PackPrune: nothing to remove")
+        return
+    end
+    vim.pack.del(orphans)
+    vim.notify("PackPrune: removed " .. table.concat(orphans, ", "))
+end
+
+vim.api.nvim_create_user_command("PackPrune", M.prune, {
+    desc = "Delete vim.pack plugins no longer listed in SPECS",
+})
+
 return M
