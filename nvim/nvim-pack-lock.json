@@ -27,10 +27,6 @@
       "rev": "ea92773e84c0ad3288c3bc5e452ac91559669087",
       "src": "https://github.com/rcarriga/cmp-dap"
     },
-    "cmp-dbee": {
-      "rev": "95fefca19dc5d90f2ae4a6d15c2aebec2a7ddd50",
-      "src": "file:///home/phdah/repos/privat/cmp-dbee"
-    },
     "csvview.nvim": {
       "rev": "f61cdcd2053f23df2620cc4f2c6b15bcd19725fa",
       "src": "https://github.com/hat0uma/csvview.nvim"
@@ -43,10 +39,6 @@
       "rev": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a",
       "src": "https://github.com/folke/flash.nvim"
     },
-    "fscreen.nvim": {
-      "rev": "9f4805a54ecdf16fffaf8491160f1effd128849b",
-      "src": "https://github.com/Febri-i/fscreen.nvim"
-    },
     "gen.nvim": {
       "rev": "c8e1f574d4a3a839dde73a87bdc319a62ee1e559",
       "src": "https://github.com/David-Kunz/gen.nvim"
@@ -54,14 +46,6 @@
     "gitsigns.nvim": {
       "rev": "af9d944f1975414b5642cc189fb80af65f04d547",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
-    },
-    "golf": {
-      "rev": "abf1bc0c1c4a5482b4a4b36b950b49aaa0f39e69",
-      "src": "https://github.com/vuciv/golf"
-    },
-    "lazy.nvim": {
-      "rev": "306a05526ada86a7b30af95c5cc81ffba93fef97",
-      "src": "https://github.com/folke/lazy.nvim.git"
     },
     "live-preview.nvim": {
       "rev": "dad92ae9599f9b19a7dffe7d597d3376c110b818",
@@ -132,10 +116,6 @@
       "rev": "fbdb48c2ed45f4a8293d0d483f7730d24467ccb6",
       "src": "https://github.com/theHamsta/nvim-dap-virtual-text"
     },
-    "nvim-dbee": {
-      "rev": "e34c6fcd22a1c0f38849d0422d6dbb7cfac6deca",
-      "src": "file:///home/phdah/repos/privat/nvim-dbee"
-    },
     "nvim-jdtls": {
       "rev": "6e9d953f0b82bccdb834cfde0e893f3119c22592",
       "src": "https://github.com/mfussenegger/nvim-jdtls"
@@ -196,10 +176,6 @@
     "snacks.nvim": {
       "rev": "c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e",
       "src": "https://github.com/folke/snacks.nvim"
-    },
-    "snake.nvim": {
-      "rev": "055f43656b01d5500efffb068c11c5bd3e7914e3",
-      "src": "https://github.com/Febri-i/snake.nvim"
     },
     "snipe-marks": {
       "rev": "493fb124905b69cc9f834c0d5c15b540e703852b",
